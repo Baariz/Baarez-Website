@@ -1,6 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import emailjs, { init } from '@emailjs/browser';
 
 // Comprehensive Country Codes
 const COUNTRY_CODES = [
@@ -172,10 +171,17 @@ const COUNTRY_CODES = [
   { name: "Zimbabwe", code: "+263" }
 ];
 
+const postLead = async (endpoint, payload) => {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Request failed');
+  return res.json();
+};
+
 const Contact = () => {
-  useEffect(() => {
-    init("usx7JhywGy63cCrKc"); 
-  }, []);
 
   const formRef = useRef();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -256,23 +262,6 @@ const Contact = () => {
     // Combine code and number for the final submission
     const finalPhone = `${phoneCode} ${formData.phone}`;
     
-    // Create a temporary object to match template params perfectly
-    // Note: We use the existing formRef but overwrite the phone field's value dynamically if needed, 
-    // OR we can pass a raw object to emailjs.send instead of sendForm.
-    // Here we use sendForm, so we will append the combined phone to a hidden field or update state?
-    // Easiest with sendForm is to create a hidden input for the FULL phone number.
-    
-    const hiddenPhoneInput = document.createElement("input");
-    hiddenPhoneInput.type = "hidden";
-    hiddenPhoneInput.name = "full_phone"; // Ensure your template uses {{full_phone}} or just overwrites {{phone}}
-    hiddenPhoneInput.value = finalPhone;
-    formRef.current.appendChild(hiddenPhoneInput);
-
-    // If your template uses {{phone}}, the existing input handles the number part. 
-    // Ideally, change template to use a specific variable or update the input value right before send.
-    // Let's modify the actual phone input value temporarily for the submission event? No, that flickers UI.
-    // Better strategy: We will use `emailjs.send` with a custom object instead of `sendForm` to be safer/cleaner.
-
     const templateParams = {
         first_name: formData.first_name,
         last_name: formData.last_name,
@@ -283,19 +272,17 @@ const Contact = () => {
         message: formData.message
     };
 
-    const serviceId = "service_wxj1uz3";
-    const templateId = "template_1n8jyv4";
-    const publicKey = "usx7JhywGy63cCrKc";
-
-    emailjs.send(serviceId, templateId, templateParams, publicKey)
-      .then((result) => {
+    postLead('/api/send-contact', templateParams)
+      .then(() => {
         setStatus({ type: 'success', message: 'Thank you! We will schedule a call at your convenience.' });
         setIsSubmitting(false);
         setFormData({
             first_name: '', last_name: '', company: '', email: '', phone: '', service: '', message: ''
         });
         setErrors({});
-      }, (error) => {
+      })
+      .catch((error) => {
+        console.error('Contact form error:', error);
         setStatus({ type: 'error', message: 'Transmission failed. Please call us directly.' });
         setIsSubmitting(false);
       });
