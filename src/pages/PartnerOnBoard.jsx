@@ -1,6 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import emailjs, { init } from '@emailjs/browser';
 
 // --- DATA: 200+ Countries & Codes ---
 const COUNTRY_DATA = [
@@ -57,10 +56,6 @@ const COUNTRY_DATA = [
 ];
 
 const PartnerOnboard = () => {
-  useEffect(() => {
-    init("usx7JhywGy63cCrKc"); 
-  }, []);
-
   const formRef = useRef();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -185,39 +180,24 @@ const PartnerOnboard = () => {
 
     setIsSubmitting(true);
 
-    // 1. Create hidden inputs for Arrays
-    const hiddenPartnerships = document.createElement("input");
-    hiddenPartnerships.type = "hidden";
-    hiddenPartnerships.name = "desired_partnerships_str";
-    hiddenPartnerships.value = formData.desired_partnerships.join(", ");
-    formRef.current.appendChild(hiddenPartnerships);
+    const payload = {
+      ...formData,
+      full_phone: `${phoneCode} ${formData.phone_number}`,
+    };
 
-    const hiddenSolutions = document.createElement("input");
-    hiddenSolutions.type = "hidden";
-    hiddenSolutions.name = "relevant_solutions_str";
-    hiddenSolutions.value = formData.relevant_solutions.join(", ");
-    formRef.current.appendChild(hiddenSolutions);
-
-    // 2. Create hidden input for FULL Phone Number
-    const hiddenPhone = document.createElement("input");
-    hiddenPhone.type = "hidden";
-    hiddenPhone.name = "full_phone";
-    hiddenPhone.value = `${phoneCode} ${formData.phone_number}`;
-    formRef.current.appendChild(hiddenPhone);
-
-    emailjs.sendForm(
-      "service_juodf0k",
-      "template_fjuiudn",
-      formRef.current,
-      "hbSmjgNJuGIGzSLrq"
-    )
-    .then(() => {
+    fetch('/api/send-partner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    .then((res) => {
+      if (!res.ok) throw new Error('Request failed');
       setStatus({ type: 'success', message: 'Application submitted successfully.' });
       setIsSubmitting(false);
       setStep(4); 
     })
     .catch((error) => {
-      console.error("EmailJS Error:", error);
+      console.error("Partner form error:", error);
       setStatus({ type: 'error', message: 'Submission failed. Please try again later.' });
       setIsSubmitting(false);
     });

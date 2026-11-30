@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import emailjs from '@emailjs/browser';
 import { motion } from 'framer-motion';
 
 // --- DATA LISTS ---
@@ -69,23 +68,21 @@ const WhitePaper = () => {
     e.preventDefault();
     setLoading(true);
 
-    // 1. Prepare data for EmailJS (including timestamp and formatted phone)
+    // 1. Prepare the lead payload (timestamp + formatted phone)
     const finalData = {
         ...formData,
         full_phone: `${selectedCountryCode} ${formData.phone}`,
         date_stamp: new Date().toLocaleString()
     };
 
-    // 2. Send Data to Sales Team via EmailJS
-    // REPLACE THE PLACEHOLDERS BELOW WITH YOUR ACTUAL CREDENTIALS
-    emailjs.send(
-        'service_wxj1uz3',      // e.g. 'service_x9s...'
-        'template_2e2pi24',     // e.g. 'template_b7d...'
-        finalData,
-        'usx7JhywGy63cCrKc'       // e.g. 'user_8as...'
-    )
-    .then((result) => {
-        console.log("Sales team notified successfully");
+    // 2. Notify the sales team
+    fetch('/api/send-whitepaper', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(finalData),
+    })
+    .then((res) => {
+        if (!res.ok) throw new Error('Request failed');
         setLoading(false);
         setSuccess(true);
         
@@ -99,8 +96,9 @@ const WhitePaper = () => {
         link.click();
         document.body.removeChild(link);
 
-    }, (error) => {
-        console.log("EmailJS Error:", error.text);
+    })
+    .catch((error) => {
+        console.error("Whitepaper lead error:", error);
         setLoading(false);
         alert("There was an issue processing your request. Please try again later.");
     });

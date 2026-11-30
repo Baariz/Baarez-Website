@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, ChevronRight, ShieldCheck, Sparkles, Loader2, AlertCircle } from 'lucide-react';
-import emailjs from '@emailjs/browser';
 
 // --- CONFIGURATION START ---
 const BRAND = {
@@ -16,11 +15,7 @@ const BRAND = {
   }
 };
 
-const EMAIL_CONFIG = {
-  SERVICE_ID: "service_juodf0k",   
-  TEMPLATE_ID: "template_kj44vfa", 
-  PUBLIC_KEY: "hbSmjgNJuGIGzSLrq"   
-};
+const LEAD_ENDPOINT = '/api/send-chatbot-lead';
 
 // FULL COMPREHENSIVE COUNTRY LIST
 const COUNTRIES = [
@@ -407,28 +402,27 @@ const ChatBot = () => {
     setIsSending(true);
 
     const templateParams = {
-      from_name: finalData.name,
-      reply_to: finalData.email,
-      phone_number: finalData.phone,
-      company_name: finalData.company,
-      country_location: country,
+      name: finalData.name,
+      email: finalData.email,
+      phone: finalData.phone,
+      company: finalData.company,
+      country,
       interest: finalData.interest,
-      message: `LEAD DETAILS:\n- Name: ${finalData.name}\n- Email: ${finalData.email}\n- Phone: ${finalData.phone}\n- Company: ${finalData.company}\n- Country: ${country}\n- Interest: ${finalData.interest}`
     };
 
-    emailjs.send(
-      EMAIL_CONFIG.SERVICE_ID,
-      EMAIL_CONFIG.TEMPLATE_ID,
-      templateParams,
-      EMAIL_CONFIG.PUBLIC_KEY
-    )
-    .then(() => {
+    fetch(LEAD_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(templateParams),
+    })
+    .then((res) => {
+      if (!res.ok) throw new Error('Request failed');
       setIsSending(false);
       addMessage(`Thank you, ${finalData.name}. Our team has received your details and will reach out shortly.`, 'bot', 800);
       setStep(7); // End
     })
     .catch((err) => {
-      console.error('EmailJS Failed', err);
+      console.error('Chatbot lead failed', err);
       setIsSending(false);
       addMessage("Thanks! We've noted your details. Our team will contact you soon.", 'bot', 800);
       setStep(7); // End

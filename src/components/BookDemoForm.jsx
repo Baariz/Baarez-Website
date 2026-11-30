@@ -12,6 +12,7 @@ function BookDemoForm({ title = "Book a Demo", subtitle = "See how Baarez can tr
   })
 
   const [errors, setErrors] = useState({})
+  const [isSending, setIsSending] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
 
   const validateEmail = (email) => {
@@ -28,7 +29,7 @@ function BookDemoForm({ title = "Book a Demo", subtitle = "See how Baarez can tr
     }
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const newErrors = {}
 
@@ -47,8 +48,22 @@ function BookDemoForm({ title = "Book a Demo", subtitle = "See how Baarez can tr
       return
     }
 
-    // Simulate form submission
-    console.log('Form submitted:', formData)
+    setErrors({})
+    setIsSending(true)
+    try {
+      const res = await fetch('/api/send-demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      })
+      if (!res.ok) throw new Error('Request failed')
+    } catch (err) {
+      console.error('Demo request error:', err)
+      setIsSending(false)
+      setErrors({ submit: 'Could not send your request. Please email us directly.' })
+      return
+    }
+    setIsSending(false)
     setIsSubmitted(true)
 
     // Reset form after 3 seconds
@@ -213,8 +228,16 @@ function BookDemoForm({ title = "Book a Demo", subtitle = "See how Baarez can tr
           />
         </div>
 
-        <button type="submit" className="btn-primary w-full text-lg py-4">
-          Request a Demo
+        {errors.submit && (
+          <p className="text-sm text-red-500 text-center">{errors.submit}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSending}
+          className="btn-primary w-full text-lg py-4 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {isSending ? 'Sending...' : 'Request a Demo'}
         </button>
 
         <p className="text-sm text-gray-500 text-center">
